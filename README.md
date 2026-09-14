@@ -27,7 +27,6 @@
 ```text
 ai4s_operator_tests_update/
 ├── README.md                         # 本完整说明（主入口）
-├── 算子.md                           # 原始测试标准
 ├── accuracy_policy.json              # PyTorch/JAX 共用评级策略
 ├── operators/                        # 100 个算子源文件
 ├── pytorch/
@@ -383,7 +382,7 @@ CUDA_VISIBLE_DEVICES=7 python benchmark_batch.py \
 
 ## 10. 精度评级
 
-评级策略位于根目录的 [accuracy_policy.json](accuracy_policy.json)，原始标准位于 [算子.md](算子.md)。两套框架都对每个输出 Tensor 单独比较，再取最差等级。
+评级策略位于根目录的 [accuracy_policy.json](accuracy_policy.json)。两套框架都对每个输出 Tensor 单独比较，再取最差等级。
 
 浮点元素的基本判定为：
 
@@ -665,4 +664,3 @@ JAX 使用同样的参数，只需将入口改为 `jax/benchmark_batch.py` 并�
 - [JAX 使用指南](jax/README.md)
 - [算子源文件说明](operators/README.md)
 - [精度策略](accuracy_policy.json)
-- [原始测试标准](算子.md)
