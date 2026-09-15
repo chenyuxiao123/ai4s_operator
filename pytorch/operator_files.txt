@@ -67,8 +67,8 @@ PixelShuffleUpsampler4x.py
 PosEGNNEquivariantMessageUpdate.py
 Precious3GeneLogitsTopKSampling(1).py
 Precious3GeneLogitsTopKSampling.py
-Precious3ModalEmbeddingProjection(1).py
-Precious3ModalEmbeddingProjection.py
+Precious3KGModalEmbeddingProjection.py
+Precious3TextModalEmbeddingProjection.py
 PrithviTokenToGridNeck.py
 ProkBERTWeightedTokenPoolingClassifier.py
 ProteinGLMContactOuterConcatHead.py

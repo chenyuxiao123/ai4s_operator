@@ -1,5 +1,6 @@
 """
-Precious3ModalEmbeddingProjection - Modality embedding projection for Precious3 model.
+Precious3KGModalEmbeddingProjection - project KG/gene-modality embeddings into
+the Precious3 language-model token embedding table.
 
 From: https://huggingface.co/insilicomedicine/precious3-gpt-multi-modal precious3_gpt_multi_modal.py:Custom_MptModel._process_modalities
 
@@ -13,6 +14,8 @@ Notes:
   - The functional core returns a cloned embedding table (pure function, no in-place modification)
   - In the source, self.wte.weight is updated in-place via set_input_embeddings
   - Projection network has 3 Linear layers with ReLU activations between them
+  - This variant models the KG pathway with 128-dimensional modality inputs;
+    the text pathway is covered by Precious3TextModalEmbeddingProjection.
 """
 
 import torch

@@ -10,6 +10,8 @@ ACCEPT_GRADE="${4:-B}"
 DEVICES="${5:-0,1,2,3,4,5,6,7}"
 WITH_BACKWARD="${WITH_BACKWARD:-1}"
 SKIP_ACCURACY_GATE="${SKIP_ACCURACY_GATE:-0}"
+SKIP_GOLDEN="${SKIP_GOLDEN:-0}"
+GOLDEN_DIR="${GOLDEN_DIR:-}"
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
     cat <<'USAGE'
@@ -17,13 +19,17 @@ Usage: run_multi_gpu_batch.sh [OPERATOR_DIR] [OUTPUT_DIR] [DTYPE] [ACCEPT_GRADE]
 Defaults: ../operators results/batch_8gpu fp32 B 0,1,2,3,4,5,6,7
 Set WITH_BACKWARD=0 to test only forward execution.
 Set SKIP_ACCURACY_GATE=1 to record accuracy but measure performance regardless of grade.
+Set SKIP_GOLDEN=1 and GOLDEN_DIR=/path/to/forward_backward/golden to reuse existing CPU FP64 golden files.
 USAGE
     exit 0
 fi
 
 case "${DTYPE}" in fp32|fp16|bf16|fp64) ;; *) echo "dtype must be fp32, fp16, bf16 or fp64" >&2; exit 2 ;; esac
 case "${ACCEPT_GRADE}" in S|A|B) ;; *) echo "accept grade must be S, A or B" >&2; exit 2 ;; esac
-case "${WITH_BACKWARD}:${SKIP_ACCURACY_GATE}" in 0:0|0:1|1:0|1:1) ;; *) echo "WITH_BACKWARD and SKIP_ACCURACY_GATE must be 0 or 1" >&2; exit 2 ;; esac
+case "${WITH_BACKWARD}:${SKIP_ACCURACY_GATE}:${SKIP_GOLDEN}" in
+    0:0:0|0:0:1|0:1:0|0:1:1|1:0:0|1:0:1|1:1:0|1:1:1) ;;
+    *) echo "WITH_BACKWARD, SKIP_ACCURACY_GATE and SKIP_GOLDEN must be 0 or 1" >&2; exit 2 ;;
+esac
 
 if [ ! -d "${OPERATOR_DIR}" ]; then
     echo "Operator directory does not exist: ${OPERATOR_DIR}" >&2
@@ -32,6 +38,17 @@ fi
 OPERATOR_DIR="$(cd "${OPERATOR_DIR}" && pwd)"
 mkdir -p "${OUTPUT_DIR}"
 OUTPUT_DIR="$(cd "${OUTPUT_DIR}" && pwd)"
+if [ "${SKIP_GOLDEN}" = "1" ]; then
+    if [ -z "${GOLDEN_DIR}" ]; then
+        echo "GOLDEN_DIR is required when SKIP_GOLDEN=1" >&2
+        exit 2
+    fi
+    if [ ! -d "${GOLDEN_DIR}" ]; then
+        echo "Golden directory does not exist: ${GOLDEN_DIR}" >&2
+        exit 2
+    fi
+    GOLDEN_DIR="$(cd "${GOLDEN_DIR}" && pwd)"
+fi
 
 IFS=',' read -r -a CARDS <<< "${DEVICES}"
 if [ "${#CARDS[@]}" -lt 1 ]; then
@@ -81,23 +98,28 @@ if [ "${WITH_BACKWARD}" = "1" ]; then
     backward_args=(--with-backward)
 fi
 
-# Generate each shard's CPU FP64 golden serially.  This avoids eight large
-# reference jobs competing for host memory; the GPU stages below are parallel.
+# Generate each shard's CPU FP64 golden serially unless an existing shared
+# golden directory was supplied. This avoids eight large reference jobs
+# competing for host memory; the GPU stages below are parallel.
 golden_status=0
-for shard_dir in "${SHARD_ROOT}"/*; do
-    [ -d "${shard_dir}" ] || continue
-    shard="${shard_dir##*/}"
-    card="${CARDS[shard]}"
-    worker_output="${OUTPUT_DIR}/gpu_${card}"
-    echo "[GPU ${card}] generating CPU FP64 golden"
-    python "${SCRIPT_DIR}/benchmark_batch.py" \
-        --operator-dir "${shard_dir}" \
-        --mode golden --device cpu --dtype fp64 \
-        --accept-grade "${ACCEPT_GRADE}" \
-        "${backward_args[@]}" \
-        --output-dir "${worker_output}" \
-        > "${OUTPUT_DIR}/logs/worker_gpu_${card}_golden.log" 2>&1 || golden_status=1
-done
+if [ "${SKIP_GOLDEN}" = "0" ]; then
+    for shard_dir in "${SHARD_ROOT}"/*; do
+        [ -d "${shard_dir}" ] || continue
+        shard="${shard_dir##*/}"
+        card="${CARDS[shard]}"
+        worker_output="${OUTPUT_DIR}/gpu_${card}"
+        echo "[GPU ${card}] generating CPU FP64 golden"
+        python "${SCRIPT_DIR}/benchmark_batch.py" \
+            --operator-dir "${shard_dir}" \
+            --mode golden --device cpu --dtype fp64 \
+            --accept-grade "${ACCEPT_GRADE}" \
+            "${backward_args[@]}" \
+            --output-dir "${worker_output}" \
+            > "${OUTPUT_DIR}/logs/worker_gpu_${card}_golden.log" 2>&1 || golden_status=1
+    done
+else
+    echo "Reusing CPU FP64 golden from ${GOLDEN_DIR}"
+fi
 
 run_gpu_worker() {
     local shard_dir="$1" worker_output="$2" phase worker_status=0
@@ -109,6 +131,7 @@ run_gpu_worker() {
             --device cuda --dtype "${DTYPE}" --accept-grade "${ACCEPT_GRADE}"
             --warmup 20 --iterations 100 --output-dir "${worker_output}"
             "${backward_args[@]}")
+        if [ "${SKIP_GOLDEN}" = "1" ]; then command+=(--golden-dir "${GOLDEN_DIR}"); fi
         if [ "${SKIP_ACCURACY_GATE}" = "1" ]; then command+=(--skip-accuracy-gate); fi
         "${command[@]}" || worker_status=1
     done
@@ -171,6 +194,8 @@ cat > "${OUTPUT_DIR}/multi_gpu.summary.json" <<EOF
   "worker_count": ${#pids[@]},
   "dtype": "${DTYPE}",
   "timing_scope": "${scope}",
+  "skip_golden": $(if [ "${SKIP_GOLDEN}" = "1" ]; then echo true; else echo false; fi),
+  "golden_dir": "${GOLDEN_DIR}",
   "skip_accuracy_gate": $(if [ "${SKIP_ACCURACY_GATE}" = "1" ]; then echo true; else echo false; fi),
   "status": "$(if [ "${status}" -eq 0 ]; then echo success; else echo partial_failure; fi)",
   "note": "Different operators were assigned to independent single-GPU processes; this is not distributed execution of one operator."

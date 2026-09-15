@@ -27,6 +27,7 @@
 ```text
 ai4s_operator_tests_update/
 ├── README.md                         # 本完整说明（主入口）
+├── 算子.md                           # 原始测试标准
 ├── accuracy_policy.json              # PyTorch/JAX 共用评级策略
 ├── operators/                        # 100 个算子源文件
 ├── pytorch/
@@ -332,6 +333,11 @@ GraphTransformerConv.py
 - 重复项、缺失文件、错误后缀会直接报错；
 - 实际执行的清单会复制到结果目录的 `operator_files.txt`。
 
+Precious3 的模态投影测例按用途区分为两个文件：
+`Precious3TextModalEmbeddingProjection.py`（1536 维文本模态）和
+`Precious3KGModalEmbeddingProjection.py`（128 维 KG/基因模态）。
+它们对应不同输入路径，不应按重复算子删除。
+
 使用 PyTorch 现有清单：
 
 ```bash
@@ -382,7 +388,7 @@ CUDA_VISIBLE_DEVICES=7 python benchmark_batch.py \
 
 ## 10. 精度评级
 
-评级策略位于根目录的 [accuracy_policy.json](accuracy_policy.json)。两套框架都对每个输出 Tensor 单独比较，再取最差等级。
+评级策略位于根目录的 [accuracy_policy.json](accuracy_policy.json)，原始标准位于 [算子.md](算子.md)。两套框架都对每个输出 Tensor 单独比较，再取最差等级。
 
 浮点元素的基本判定为：
 
@@ -583,6 +589,19 @@ SKIP_ACCURACY_GATE=1 bash run_multi_gpu_batch.sh ...
 
 每张卡会生成独立的 `gpu_<id>/` 结果和日志，根目录生成 `multi_gpu.summary.json`、`multi_gpu.report.json` 和 `multi_gpu.report.csv`。脚本会先串行生成 CPU FP64 golden，再并行执行 GPU validate/performance，以减少主机内存竞争。
 
+如果已经用普通批量入口生成了共享的 CPU FP64 golden，可以跳过多卡脚本中的 golden 阶段，直接复用已有目录：
+
+```bash
+# 例如 golden 目录为 results/batch_fp64_fp32/forward_backward/golden
+SKIP_GOLDEN=1 \
+GOLDEN_DIR="$(pwd)/results/batch_fp64_fp32/forward_backward/golden" \
+SKIP_ACCURACY_GATE=1 WITH_BACKWARD=1 \
+bash run_multi_gpu_batch.sh \
+  ../operators results/batch_multi_gpu_fp32 fp32 B 0,1,2,3,4,5,6,7
+```
+
+`GOLDEN_DIR` 必须直接包含每个算子目录，例如 `GOLDEN_DIR/CFConv/meta.json`。共享 golden 的 `seed`、前后向范围和源码版本必须与多卡测试一致；脚本会由每个 worker 重新校验兼容性。
+
 ## 16. 工具自检和预览
 
 当前仓库不要求安装 pytest；可以用 Python 标准库执行工具测试：
@@ -664,3 +683,4 @@ JAX 使用同样的参数，只需将入口改为 `jax/benchmark_batch.py` 并�
 - [JAX 使用指南](jax/README.md)
 - [算子源文件说明](operators/README.md)
 - [精度策略](accuracy_policy.json)
+- [原始测试标准](算子.md)

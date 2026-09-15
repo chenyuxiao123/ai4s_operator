@@ -1,5 +1,5 @@
 """
-Precious3ModalEmbeddingProjection - project omics/gene modality embeddings into
+Precious3TextModalEmbeddingProjection - project text-modality embeddings into
 the language-model token embedding table.
 
 Static source:
@@ -15,8 +15,9 @@ Notes:
   - This is a static candidate, not yet validated with runtime profiler evidence.
   - The source updates self.wte.weight through set_input_embeddings; this sample
     returns a cloned embedding table to keep the functional core explicit.
-  - Uses only torch. Source modality dimensions are 128 for KG gene embeddings
-    and 1536 for text gene embeddings; d_model is 360 in config.json.
+  - Uses only torch. This variant models the text pathway with 1536-dimensional
+    inputs; the KG pathway is covered by Precious3KGModalEmbeddingProjection.
+    d_model is 360 in config.json.
 """
 
 import torch

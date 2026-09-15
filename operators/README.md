@@ -7,6 +7,7 @@
 - [测试总入口、目录与路径说明](../README.md)
 - [PyTorch 完整测试流程](../pytorch/README.md)
 - [JAX 完整测试流程](../jax/README.md)
+- [原始测试标准](../算子.md)
 - [共享精度分级配置](../accuracy_policy.json)
 
 两套工具默认从本目录扫描源文件，也可通过 `--operator-dir` 指向其他目录。具体测试由使用者执行。

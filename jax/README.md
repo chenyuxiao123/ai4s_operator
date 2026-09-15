@@ -12,7 +12,7 @@
 
 [operator_adapters.py](operator_adapters.py) 将权重、浮点输入和整数图索引显式作为纯函数参数，调用源文件的计算核心。JIT 执行与自动微分不依赖隐藏在模型绑定方法中的权重。新增其他接口的 JAX 算子时，需要先补充适配器；仅被扫描到并不代表已适配。
 
-源算子不复制、不改写。工具不依赖 PyTorch，两套工具共享上一级的 [accuracy_policy.json](../accuracy_policy.json) 进行分级。路径和命名说明见[总 README](../README.md)。
+源算子不复制、不改写。工具不依赖 PyTorch，两套工具共享上一级的 [accuracy_policy.json](../accuracy_policy.json)，依据 [算子.md](../算子.md) 分级。路径和命名说明见[总 README](../README.md)。
 
 ## 1. 准备环境与选择规模
 

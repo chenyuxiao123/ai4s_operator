@@ -160,6 +160,8 @@ def main():
     parser.add_argument("--device", default="cuda", help="explicit target device, e.g. cuda, cuda:0 or cpu")
     parser.add_argument("--dtype", choices=DTYPES, default="fp32")
     parser.add_argument("--output-dir", type=Path, default=SCRIPT_DIR / "results" / "batch")
+    parser.add_argument("--golden-dir", type=Path,
+                        help="optional external directory containing per-operator CPU FP64 golden folders")
     parser.add_argument("--with-backward", action="store_true")
     parser.add_argument("--accept-grade", choices=["S", "A", "B"], default="B")
     parser.add_argument("--skip-accuracy-gate", action="store_true",
@@ -180,6 +182,7 @@ def main():
     args.operator_dir = args.operator_dir.resolve()
     args.operator_list = args.operator_list.resolve() if args.operator_list else None
     args.output_dir = args.output_dir.resolve()
+    args.golden_dir = args.golden_dir.resolve() if args.golden_dir else None
     args.policy = args.policy.resolve()
     try:
         operators = select_operators(args.operator_dir, args.operator_list)
@@ -190,14 +193,17 @@ def main():
     policy = load_policy(args.policy)
     scope = "forward_backward" if args.with_backward else "forward"
     root = args.output_dir / scope
+    golden_root = args.golden_dir if args.golden_dir else root / "golden"
     target = f"{args.device.replace(':', '_')}/{args.dtype}"
     outcomes, report_paths = [], []
     if not args.dry_run:
         root.mkdir(parents=True, exist_ok=True)
         (root / "operator_files.txt").write_text("".join(p.name + "\n" for p in operators))
+        if args.mode in ("all", "golden"):
+            golden_root.mkdir(parents=True, exist_ok=True)
     for index, op in enumerate(operators, 1):
         print(f"[{index}/{len(operators)}] {op.stem}", flush=True)
-        golden = root / "golden" / op.stem
+        golden = golden_root / op.stem
         accuracy = root / "accuracy" / target / (op.stem + ".json")
         performance = root / "perf" / target / (op.stem + ".json")
         common = [sys.executable, str(SCRIPT_DIR / "benchmark_operator.py"), "--file", str(op),
@@ -247,6 +253,7 @@ def main():
                {"mode": args.mode, "operator_count": len(operators), "skip_accuracy_gate": args.skip_accuracy_gate,
                 "accept_grade": args.accept_grade,
                 "operator_list": str(args.operator_list) if args.operator_list else None,
+                "golden_dir": str(golden_root),
                 "stage_status_counts": dict(Counter(row["status"] for row in outcomes)), "outcomes": outcomes})
     if report_paths:
         # Use only files selected during this invocation, not stale results from older runs.
