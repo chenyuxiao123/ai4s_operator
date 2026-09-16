@@ -28,12 +28,18 @@ class MolformerFeatureMap(nn.Module):
         """Generate orthogonal random weights using QR decomposition."""
         if device is None:
             device = torch.device('cpu')
-        
+
+        # forward() redraws these weights on every call, so the draw must keep the
+        # dtype of the buffer it replaces. torch.randn defaults to float32, which
+        # would downgrade a float64 buffer and make the following matmul fail with
+        # "expected m1 and m2 to have the same dtype, but got: double != float".
+        dtype = self.weight.dtype if hasattr(self, "weight") else torch.get_default_dtype()
+
         # make sure query size evenly divides feature size (round up)
         num_batches = math.ceil(self.query_size / self.query_size)
 
         def orthogonal_batch(size):
-            block = torch.randn(size, size, device=device)
+            block = torch.randn(size, size, device=device, dtype=dtype)
             norms = torch.linalg.norm(block, dim=1).unsqueeze(0)
             Q, _ = torch.linalg.qr(block)
             return Q * norms

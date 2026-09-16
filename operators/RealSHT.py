@@ -185,14 +185,18 @@ class Model(nn.Module):
             csphase=self.csphase,
         )
         weights = torch.einsum("mlk,k->mlk", pct, w)
-        self.weights = weights.float()
+        # Keep the FP64 precomputation: forward() casts to the input dtype, so a
+        # hardcoded .float() here would degrade the FP64 golden reference.
+        self.weights = weights
 
     def forward(self, x: Tensor) -> Tensor:
         assert x.shape[-2] == self.nlat
         assert x.shape[-1] == self.nlon
 
         with torch.autocast("cuda", enabled=False):
-            x = x.float()
+            # Do not force float32: the output dtype must follow the input so the
+            # runner can build an FP64 CPU reference (a .float() here yields
+            # complex64 and the golden stage rejects it as a narrowed output).
             x = 2.0 * torch.pi * rfft(
                 x,
                 nmodes=self.mmax,

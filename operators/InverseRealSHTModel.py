@@ -168,7 +168,9 @@ class Model(nn.Module):
             inverse=True,
             csphase=self.csphase,
         )
-        self.pct = pct.float()
+        # Keep the FP64 precomputation: forward() casts to the input dtype, so a
+        # hardcoded .float() here would degrade the FP64 golden reference.
+        self.pct = pct
 
     def forward(self, x: Tensor) -> Tensor:
         assert x.shape[-2] == self.lmax
@@ -176,7 +178,10 @@ class Model(nn.Module):
 
         with torch.autocast("cuda", enabled=False):
             x = x.transpose(-1, -2).contiguous()
-            x = torch.view_as_real(x).float()
+            # Do not force float32: the output dtype must follow the input so the
+            # runner can build an FP64 CPU reference (a .float() here yields
+            # float32 and the golden stage rejects it as a narrowed output).
+            x = torch.view_as_real(x)
 
             pct = self.pct.to(device=x.device, dtype=x.dtype)
             rl = torch.einsum("...ml,mlk->...km", x[..., 0], pct)
