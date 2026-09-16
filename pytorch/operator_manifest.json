@@ -1,7 +1,7 @@
 {
   "framework": "pytorch",
   "operator_dir": "/mnt/shared-storage-user/ailab-sys/chenyuxiao/Operate/ai4s_op/ai4s_operator_tests_update/operators",
-  "count": 95,
+  "count": 94,
   "files": [
     "AlphaFold3AtomCrossAttentionEncoder.py",
     "AlphaFold3DiffusionConditionedTokenUpdate.py",
@@ -70,7 +70,6 @@
     "ParallelVarPatchEmbed.py",
     "PixelShuffleUpsampler4x.py",
     "PosEGNNEquivariantMessageUpdate.py",
-    "Precious3GeneLogitsTopKSampling(1).py",
     "Precious3GeneLogitsTopKSampling.py",
     "Precious3KGModalEmbeddingProjection.py",
     "Precious3TextModalEmbeddingProjection.py",

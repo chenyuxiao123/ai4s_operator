@@ -65,7 +65,6 @@ NoiseConditioning.py
 ParallelVarPatchEmbed.py
 PixelShuffleUpsampler4x.py
 PosEGNNEquivariantMessageUpdate.py
-Precious3GeneLogitsTopKSampling(1).py
 Precious3GeneLogitsTopKSampling.py
 Precious3KGModalEmbeddingProjection.py
 Precious3TextModalEmbeddingProjection.py

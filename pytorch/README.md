@@ -422,7 +422,7 @@ matched[i] = absolute_error[i] <= Atol + Rtol * |ref[i]|
 - **零值和无穷掩码**：合法全零不判 F；相同位置、相同符号的 Inf 可作为合法掩码，排除在误差统计之外。空张量不参与评级；没有可评级输出时为 `not_evaluated`。
 - **FTZ**：目标为零、参考非零且小于目标 dtype 的最小正规数、绝对误差 `<1e-7` 时允许 A/B 通过；S 仍按正常阈值。相对误差照实报告。
 - **超越函数**：经过确认的算子可显式用 `--transcendental-factor 2` 或 `3` 放宽 A/B 的 Atol/Rtol，S 不变。默认 1；不因融合算子包含 Softmax/GELU 就自动放宽整体阈值。
-- **随机采样**：`Precious3GeneLogitsTopKSampling(1)` 使用 multinomial，逐元素验证会标记为 `needs_statistical_test`，不冒充数值评级。当前未实现其专用分布检验；含反向流程还可能先因没有可微输出在 golden 阶段失败。普通不带 `(1)` 的同名文件是确定性 Top-K。
+- **随机采样**：随机 `multinomial` 版本未纳入当前标准算子清单，因为它需要专用的分布统计检验，不能使用逐元素 golden 评级。当前清单保留确定性的 `Precious3GeneLogitsTopKSampling.py`。
 - **PINN**：`NavierStokesPINNResidual` 前向内部需要 autograd，已单独启用梯度；它的一/二阶导数属于前向计算内容。再加 `--with-backward` 会进一步对输出做反向。
 - **未实现项目**：FP8/FP4 的专用量化/缩放/模拟路径、独立 IEEE 754 硬件探测用例、镜像交付、多机调度 CLI。它们不会被报告为通过。
 

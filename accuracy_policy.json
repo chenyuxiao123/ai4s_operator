@@ -12,7 +12,6 @@
   "ftz_absolute_error_limit": 1e-7,
   "unexpected_nonfinite_policy": "any_mismatch_is_F",
   "operator_overrides": {
-    "NavierStokesPINNResidual": {"requires_autograd_forward": true},
-    "Precious3GeneLogitsTopKSampling(1)": {"comparison": "statistical_required"}
+    "NavierStokesPINNResidual": {"requires_autograd_forward": true}
   }
 }
